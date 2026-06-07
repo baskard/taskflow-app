@@ -1,0 +1,31 @@
+name: SDLC — Review Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+jobs:
+  review-agent:
+    if: "!github.event.pull_request.draft && startsWith(github.event.pull_request.head.ref, 'tdd/')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout example-agents
+        uses: actions/checkout@v4
+        with:
+          repository: baskard/example-agents
+          token: ${{ secrets.AGENTS_GH_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run review agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AGENTS_GH_TOKEN: ${{ secrets.AGENTS_GH_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python -m agents.review_agent.agent
